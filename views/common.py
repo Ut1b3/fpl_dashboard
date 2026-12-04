@@ -30,7 +30,14 @@ def render_chart(fig, key: str | None = None) -> None:
     st.plotly_chart(style_figure(fig), use_container_width=True, config={"displaylogo": False, "responsive": True}, key=key)
 
 
+def ranked_managers(data: DashboardData) -> list[str]:
+    return data.stats.sort_values(
+        ["total_points", "manager"], ascending=[False, True]
+    )["manager"].tolist()
+
+
 def manager_filter(data: DashboardData, key: str, default_count: int = 5) -> list[str]:
+    managers = ranked_managers(data)
     choice = st.radio(
         "Managers",
         ["All managers", "Top five", "Choose managers"],
@@ -39,11 +46,10 @@ def manager_filter(data: DashboardData, key: str, default_count: int = 5) -> lis
         label_visibility="collapsed",
     )
     if choice == "All managers":
-        return data.managers
+        return managers
     if choice == "Top five":
-        latest = leaderboard(data.scores)
-        return latest.head(default_count)["manager"].tolist()
-    return st.multiselect("Select managers", data.managers, default=data.managers[:2], key=f"{key}_selected")
+        return managers[:default_count]
+    return st.multiselect("Select managers", managers, default=managers[:2], key=f"{key}_selected")
 
 
 def selected_week(data: DashboardData, key: str = "selected_week") -> int:

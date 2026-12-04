@@ -10,13 +10,13 @@ from utils.data_loader import DashboardData
 
 
 def render(data: DashboardData) -> None:
-    heading("Cumulative points and title race", "Follow adjusted points, leader gaps and the managers closing in.")
+    heading("Cumulative points and title race", "Follow weekly adjusted points, leader gaps and the managers closing in.")
     selected = manager_filter(data, "cumulative")
     pivot, first_second = title_race(data.scores)
     left, right = st.columns(2)
     with left:
-        fig = px.line(data.scores[data.scores["manager"].isin(selected)], x="gameweek", y="cumulative_points",
-                      color="manager", color_discrete_sequence=COLORS, markers=True, title="Cumulative adjusted points")
+        fig = px.line(data.scores[data.scores["manager"].isin(selected)], x="gameweek", y="adjusted_gw_points",
+                      color="manager", color_discrete_sequence=COLORS, markers=True, title="Adjusted points by Gameweek")
         render_chart(fig)
     with right:
         gap = pivot.rsub(pivot.max(axis=1), axis=0)

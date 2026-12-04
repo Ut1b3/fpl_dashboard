@@ -3,10 +3,11 @@ from types import SimpleNamespace
 
 import pandas as pd
 import pytest
+from openpyxl import load_workbook
 
 from utils.calculations import comeback_table, gameweek_leaderboard, longest_winning_streaks, simulate_season
 from utils.data_loader import _build_podium_table, load_dashboard_data
-from views import gameweek
+from views import common, cumulative, gameweek, notable
 from views.records import _gameweek_records
 
 
@@ -30,6 +31,97 @@ def test_comeback_table_computes_points_recovered():
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize("path", [ROOT / "FPL Points.xlsx", ROOT / "data" / "FPL Points.xlsx"])
+def test_points_workbook_has_sort_filters_and_cached_totals(path):
+    workbook = load_workbook(path)
+    sheet = workbook.active
+    assert sheet["A1"].value == "Manager"
+    assert sheet.auto_filter.ref == f"A1:AN{sheet.max_row}"
+    assert sheet["AN2"].data_type == "f"
+    cached = load_workbook(path, data_only=True)
+    assert isinstance(cached.active["AN2"].value, (int, float))
+
+
+def test_manager_options_follow_current_total_points(monkeypatch):
+    data = SimpleNamespace(stats=pd.DataFrame([
+        {"manager": "Z", "total_points": 100},
+        {"manager": "B", "total_points": 120},
+        {"manager": "A", "total_points": 120},
+    ]))
+    monkeypatch.setattr(common.st, "radio", lambda *args, **kwargs: "Choose managers")
+    captured = {}
+    def select(label, options, default, key):
+        captured.update(options=options, default=default)
+        return default
+    monkeypatch.setattr(common.st, "multiselect", select)
+
+    assert common.manager_filter(data, "test") == ["A", "B"]
+    assert captured == {"options": ["A", "B", "Z"], "default": ["A", "B"]}
+    data.stats.loc[data.stats["manager"] == "Z", "total_points"] = 130
+    assert common.ranked_managers(data) == ["Z", "A", "B"]
+
+
+def test_notable_page_shows_total_above_average_weeks(monkeypatch):
+    scores = pd.DataFrame([
+        {"manager": manager, "gameweek": week, "podium_points": points,
+         "league_position": 1 if manager == "A" else 2, "cumulative_points": points}
+        for week, a, b in [(1, 60, 40), (2, 40, 60), (3, 70, 30)]
+        for manager, points in [("A", a), ("B", b)]
+    ])
+    stats = pd.DataFrame([
+        {"manager": "A", "total_points": 170, "gameweek_wins": 2, "appearances": 2, "above_average_weeks": 2},
+        {"manager": "B", "total_points": 130, "gameweek_wins": 1, "appearances": 1, "above_average_weeks": 1},
+    ])
+    data = SimpleNamespace(scores=scores, stats=stats, managers=["B", "A"], completed_gameweeks=[1, 2, 3])
+    cards = []
+
+    class CardsRendered(Exception):
+        pass
+
+    def capture(items):
+        cards.extend(items)
+        raise CardsRendered
+
+    monkeypatch.setattr(notable, "heading", lambda *args: None)
+    monkeypatch.setattr(notable.st, "selectbox", lambda label, options, **kwargs: options[0])
+    monkeypatch.setattr(notable, "metric_cards", capture)
+    with pytest.raises(CardsRendered):
+        notable.render(data)
+    assert ("Above-average Gameweeks", "2", "total weeks") in cards
+
+
+def test_title_race_chart_shows_weekly_adjusted_points(monkeypatch):
+    scores = pd.DataFrame([
+        {"manager": "A", "gameweek": 1, "adjusted_gw_points": 30, "cumulative_points": 30},
+        {"manager": "A", "gameweek": 2, "adjusted_gw_points": 45, "cumulative_points": 75},
+        {"manager": "B", "gameweek": 1, "adjusted_gw_points": 35, "cumulative_points": 35},
+        {"manager": "B", "gameweek": 2, "adjusted_gw_points": 50, "cumulative_points": 85},
+    ])
+
+    class Column:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    class ChartRendered(Exception):
+        pass
+
+    figures = []
+    def capture(fig):
+        figures.append(fig)
+        raise ChartRendered
+
+    monkeypatch.setattr(cumulative, "heading", lambda *args: None)
+    monkeypatch.setattr(cumulative, "manager_filter", lambda *args: ["A"])
+    monkeypatch.setattr(cumulative.st, "columns", lambda *args: (Column(), Column()))
+    monkeypatch.setattr(cumulative, "render_chart", capture)
+    with pytest.raises(ChartRendered):
+        cumulative.render(SimpleNamespace(scores=scores))
+    assert list(figures[0].data[0].y) == [30, 45]
+    assert figures[0].data[0].name == "A"
 
 
 @pytest.mark.parametrize(("points", "expected"), [

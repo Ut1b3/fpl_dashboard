@@ -6,14 +6,15 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from views.common import heading, render_chart, run_standalone_page
+from views.common import heading, ranked_managers, render_chart, run_standalone_page
 from utils.chart_helpers import COLORS
 from utils.data_loader import DashboardData
 
 
 def render(data: DashboardData) -> None:
     heading("Manager comparison", "Compare two or three managers across weekly and season-long metrics.")
-    managers = st.multiselect("Choose two or three managers", data.managers, default=data.managers[:2], max_selections=3)
+    ranked = ranked_managers(data)
+    managers = st.multiselect("Choose two or three managers", ranked, default=ranked[:2], max_selections=3)
     if len(managers) < 2:
         st.info("Select at least two managers.")
         return

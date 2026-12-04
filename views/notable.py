@@ -6,7 +6,7 @@ import streamlit as st
 
 from utils.calculations import longest_winning_streaks, streaks
 from utils.data_loader import DashboardData
-from views.common import heading, metric_cards, render_chart, run_standalone_page
+from views.common import heading, metric_cards, ranked_managers, render_chart, run_standalone_page
 from views.records import _top_n_values
 
 
@@ -41,6 +41,7 @@ def _notables(data: DashboardData) -> pd.DataFrame:
             "gw_wins": int(data.stats.set_index("manager").loc[manager, "gameweek_wins"]),
             "podiums": int(data.stats.set_index("manager").loc[manager, "appearances"]),
             "longest_above": int(streak.loc[manager, "longest_above"]),
+            "above_weeks": int(data.stats.set_index("manager").loc[manager, "above_average_weeks"]),
             "longest_win_streak": int(win_streak.loc[manager, "longest_winning_streak"]),
         })
     return pd.DataFrame(rows)
@@ -59,7 +60,7 @@ def render(data: DashboardData) -> None:
         return
 
     notable = _notables(data)
-    manager = st.selectbox("Manager", data.managers, key="notable_manager")
+    manager = st.selectbox("Manager", ranked_managers(data), key="notable_manager")
     row = notable[notable["manager"] == manager]
     if row.empty:
         st.warning(f"{manager} has no valid chip-free scores yet.")
@@ -79,6 +80,7 @@ def render(data: DashboardData) -> None:
         ("Gameweek wins", str(row["gw_wins"]), f"{row['podiums']} podium finishes"),
         ("Longest win streak", f"{row['longest_win_streak']}", "consecutive GW wins"),
         ("Longest above-average run", f"{row['longest_above']}", "weeks in a row"),
+        ("Above-average Gameweeks", f"{row['above_weeks']}", "total weeks"),
         ("Best vs league average", _fmt(row["best_vs_avg"], True), "pts in a single GW"),
     ])
 
@@ -110,7 +112,6 @@ def render(data: DashboardData) -> None:
     table["Biggest drop"] = table.apply(
         lambda r: "—" if pd.isna(r["biggest_drop"]) else f"{r['biggest_drop']:+.0f} (GW{r['drop_gw']})", axis=1)
     table["Best position"] = table.apply(lambda r: f"{r['best_position']} (GW{r['best_position_gw']})", axis=1)
-    table["above_weeks"] = table["manager"].map(data.stats.set_index("manager")["above_average_weeks"]).astype(int)
     table["podium_run"] = table["manager"].map(_top_n_values(data.scores, "podium_points", 3, "run"))
     display = table[[
         "manager", "Best week", "Worst week", "Biggest jump", "Biggest drop", "Best position",
