@@ -108,7 +108,7 @@ def render(data: DashboardData) -> None:
     fig.update_xaxes(dtick=1)
     render_chart(fig, f"notable-{manager}")
 
-    st.markdown("#### Gameweek points and position")
+    st.markdown("#### Gameweek position")
     weekly_results = pd.concat(
         [gameweek_leaderboard(data.scores, week) for week in data.completed_gameweeks],
         ignore_index=True,
@@ -118,22 +118,15 @@ def render(data: DashboardData) -> None:
     position_labels = [_ordinal(rank) if rank is not None else None for rank in positions]
     fig = go.Figure()
     fig.add_scatter(
-        x=manager_results["gameweek"], y=manager_results["podium_points"], mode="lines+markers",
-        name="Chip-free points", line={"color": "#00ff85"},
-        hovertemplate="GW%{x}<br>Chip-free points: %{y}<extra></extra>",
-    )
-    fig.add_scatter(
-        x=manager_results["gameweek"], y=positions, mode="lines+markers", yaxis="y2",
+        x=manager_results["gameweek"], y=positions, mode="lines+markers",
         name="Gameweek position", line={"color": "#04f5ff"}, customdata=position_labels,
         hovertemplate="GW%{x}<br>Gameweek position: %{customdata}<extra></extra>",
     )
     ranks = list(range(1, len(data.managers) + 1))
     fig.update_layout(
-        title=f"{manager}: Gameweek points and position", xaxis_title="Gameweek",
-        yaxis_title="Chip-free points",
-        yaxis2={"title": "Gameweek position", "overlaying": "y", "side": "right",
-                "range": [len(data.managers) + .5, .5],
-                "tickvals": ranks, "ticktext": [_ordinal(rank) for rank in ranks]},
+        title=f"{manager}: Gameweek position", xaxis_title="Gameweek",
+        yaxis={"title": "Gameweek position", "range": [len(data.managers) + .5, .5],
+               "tickvals": ranks, "ticktext": [_ordinal(rank) for rank in ranks]},
     )
     fig.update_xaxes(dtick=1)
     render_chart(fig, f"notable-weekly-{manager}")

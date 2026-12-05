@@ -332,13 +332,11 @@ def test_notable_weekly_chart_uses_selected_manager_and_podium_ranks(tmp_path, m
     assert [event[0] for event in events[:4]] == ["chart", "heading", "chart", "heading"]
     assert events[3][1] == "#### Every manager's highlights"
     fig = events[2][1]
+    assert len(fig.data) == 1
     assert list(fig.data[0].x) == [1, 2, 3]
-    assert list(fig.data[0].y[:2]) == [50, 60]
-    assert pd.isna(fig.data[0].y[2])
-    assert list(fig.data[1].y) == [2, 1, None]
-    assert list(fig.data[1].customdata) == ["2nd", "1st", None]
-    assert fig.data[1].yaxis == "y2"
-    assert list(fig.layout.yaxis2.range) == [2.5, 0.5]
+    assert list(fig.data[0].y) == [2, 1, None]
+    assert list(fig.data[0].customdata) == ["2nd", "1st", None]
+    assert list(fig.layout.yaxis.range) == [2.5, 0.5]
 
 
 @pytest.mark.parametrize(("position", "expected"), [
