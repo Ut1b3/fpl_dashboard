@@ -4,7 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.calculations import longest_winning_streaks, streaks
+from utils.calculations import gameweek_leaderboard, longest_winning_streaks, streaks
 from utils.data_loader import DashboardData
 from views.common import heading, metric_cards, ranked_managers, render_chart, run_standalone_page
 from views.records import _top_n_values
@@ -102,6 +102,20 @@ def render(data: DashboardData) -> None:
     fig.update_layout(title=f"{manager}: weekly score vs league average", xaxis_title="Gameweek", yaxis_title="Points")
     fig.update_xaxes(dtick=1)
     render_chart(fig, f"notable-{manager}")
+
+    st.markdown("#### Gameweek points and position")
+    weekly_results = pd.concat(
+        [gameweek_leaderboard(data.scores, week) for week in data.completed_gameweeks],
+        ignore_index=True,
+    )
+    manager_results = weekly_results.loc[weekly_results["manager"] == manager].sort_values("gameweek")
+    st.dataframe(
+        manager_results[["gameweek", "podium_points", "podium_rank"]].rename(columns={
+            "gameweek": "Gameweek", "podium_points": "Chip-free points", "podium_rank": "Gameweek position",
+        }),
+        use_container_width=True, hide_index=True,
+    )
+    st.caption("Gameweek position ranks chip-free points against all managers; tied scores share a position.")
 
     st.markdown("#### Every manager's highlights")
     table = notable.copy()

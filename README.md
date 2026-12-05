@@ -24,6 +24,7 @@ Totals and league positions include chip points; podium and Gameweek-winner anal
 Ties in overall standings use shared competition ranking (`1, 1, 3`). Tables use manager name as a stable display sort when points tie. For the podium mini-competition, managers tied across podium places split the points for the occupied places; ties extending beyond third receive no award.
 
 Performance and podium analytics use chip-free actual points. Overall positions and totals use adjusted points. Blank future Gameweeks are excluded; only fully populated Gameweeks are treated as completed.
+The average in the standings and manager comparison tables includes chip bonuses and equals total points divided by completed Gameweeks. Performance charts and statistics otherwise use chip-free averages.
 
 Records include the best and worst league-average Gameweeks and the most and least competitive Gameweeks, defined by the lowest and highest coefficient of variation (sample standard deviation divided by the mean) across managers' chip-free scores. Gameweeks with unresolved chip-free scores are excluded; a competitive Gameweek requires at least two scores and a positive mean.
 The Gameweek centre also shows the selected Gameweek's coefficient of variation using the same rules.

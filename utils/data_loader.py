@@ -286,7 +286,7 @@ def _build_manager_stats(
     chips: pd.DataFrame,
 ) -> pd.DataFrame:
     if scores.empty:
-        return pd.DataFrame(columns=["manager", "total_points", "average_points"])
+        return pd.DataFrame(columns=["manager", "total_points", "average_points", "adjusted_average_points"])
     weekly_average = scores.groupby("gameweek")["podium_points"].mean()
     performance = scores.assign(
         above_average=scores["podium_points"] > scores["gameweek"].map(weekly_average),
@@ -295,6 +295,7 @@ def _build_manager_stats(
     summary = performance.groupby("manager").agg(
         total_points=("adjusted_gw_points", "sum"),
         average_points=("podium_points", "mean"),
+        adjusted_average_points=("adjusted_gw_points", "mean"),
         median_points=("podium_points", "median"),
         standard_deviation=("podium_points", "std"),
         highest_gw=("podium_points", "max"),

@@ -50,9 +50,9 @@ def render(data: DashboardData) -> None:
             unsafe_allow_html=True,
         )
     st.markdown("#### Current standings")
-    shown = board.merge(data.stats[["manager", "average_points"]], on="manager")
+    shown = board.merge(data.stats[["manager", "adjusted_average_points"]], on="manager")
     shown = shown[[
-        "league_position", "manager", "cumulative_points", "average_points",
+        "league_position", "manager", "cumulative_points", "adjusted_average_points",
         "adjusted_gw_points", "points_behind_leader", "movement",
     ]]
     shown.columns = ["Rank", "Manager", "Total points", "Average points", "Latest GW", "Behind leader", "Movement"]
@@ -64,6 +64,7 @@ def render(data: DashboardData) -> None:
         "Behind leader": "{:.0f}",
     })
     st.dataframe(styled, use_container_width=True, hide_index=True)
+    st.caption("Average points include chip bonuses and use completed Gameweeks.")
     csv = shown.to_csv(index=False).encode("utf-8")
     st.download_button("Download standings CSV", csv, "fpl_leaderboard.csv", "text/csv")
     st.markdown("#### Title race")

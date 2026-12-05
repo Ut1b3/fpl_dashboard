@@ -20,16 +20,17 @@ def render(data: DashboardData) -> None:
         return
     stats = data.stats.set_index("manager").loc[managers].reset_index()
     st.dataframe(stats[[
-        "manager", "total_points", "average_points", "median_points", "highest_gw", "lowest_gw",
+        "manager", "total_points", "adjusted_average_points", "median_points", "highest_gw", "lowest_gw",
         "standard_deviation", "coefficient_of_variation", "gameweek_wins", "appearances",
         "above_average_pct", "best_league_position",
     ]].rename(columns={
-        "manager": "Manager", "total_points": "Total", "average_points": "Average",
+        "manager": "Manager", "total_points": "Total", "adjusted_average_points": "Average",
         "median_points": "Median", "highest_gw": "Best GW score", "lowest_gw": "Lowest GW score",
         "standard_deviation": "Std dev", "coefficient_of_variation": "CV",
         "gameweek_wins": "GW wins", "appearances": "Podiums",
         "above_average_pct": "Above avg %", "best_league_position": "Best rank",
     }).round(1), use_container_width=True, hide_index=True)
+    st.caption("Table average includes chip bonuses and uses completed Gameweeks; score-performance metrics use chip-free points.")
     subset = data.scores[data.scores["manager"].isin(managers)]
     left, right = st.columns(2)
     with left:
@@ -43,11 +44,11 @@ def render(data: DashboardData) -> None:
     left, right = st.columns(2)
     with left:
         fig = px.bar(stats, x="manager", y="average_points", color="manager",
-                     color_discrete_sequence=COLORS, title="Average points")
+                     color_discrete_sequence=COLORS, title="Average chip-free points")
         render_chart(fig)
     with right:
         dimensions = {
-            "Average points": stats["average_points"].to_numpy(dtype=float),
+            "Average chip-free points": stats["average_points"].to_numpy(dtype=float),
             "Consistency": -stats["coefficient_of_variation"].fillna(0).to_numpy(dtype=float),
             "GW wins": stats["gameweek_wins"].to_numpy(dtype=float),
             "Podium finishes": stats["appearances"].to_numpy(dtype=float),

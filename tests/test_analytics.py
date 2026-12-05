@@ -7,7 +7,7 @@ from openpyxl import load_workbook
 
 from utils.calculations import comeback_table, gameweek_leaderboard, longest_winning_streaks, simulate_season
 from utils.data_loader import _build_podium_table, load_dashboard_data
-from views import common, cumulative, gameweek, notable
+from views import common, comparison, cumulative, gameweek, notable, overview
 from views.records import _gameweek_records
 
 
@@ -307,6 +307,75 @@ def test_chip_points_are_extra_points_excluded_from_podium(tmp_path, monkeypatch
     assert data.scores.query("manager == 'A'")["cumulative_points"].max() == 145
 
 
+def test_notable_weekly_table_uses_selected_manager_and_podium_ranks(tmp_path, monkeypatch):
+    points = pd.DataFrame({
+        "Manager": ["A", "B"], "GW 1": [75, 60], "GW 2": [60, 60], "GW 3": [55, 70],
+        "Total": [190, 190],
+    })
+    chips = _chip_frame(**{
+        "Triple Cap 1 Used": ["GW1", "N/A"], "Triple Cap GW Actual Points": [25, "N/A"],
+        "Bench Boost 1 Used": ["GW3", "N/A"], "Bench Boost 1 Points": ["N/A", "N/A"],
+    })
+    data = _load_with_chips(tmp_path, monkeypatch, points, chips)
+    events = []
+    monkeypatch.setattr(notable, "heading", lambda *args: None)
+    monkeypatch.setattr(notable, "metric_cards", lambda *args: None)
+    monkeypatch.setattr(notable, "render_chart", lambda *args: events.append(("chart", None)))
+    monkeypatch.setattr(notable.st, "selectbox", lambda *args, **kwargs: "A")
+    monkeypatch.setattr(notable.st, "markdown", lambda text, **kwargs: events.append(("heading", text)))
+    monkeypatch.setattr(notable.st, "dataframe", lambda frame, **kwargs: events.append(("table", frame)))
+    monkeypatch.setattr(notable.st, "caption", lambda *args: None)
+    monkeypatch.setattr(notable.st, "success", lambda *args: None)
+
+    notable.render(data)
+
+    assert [event[0] for event in events[:4]] == ["chart", "heading", "table", "heading"]
+    assert events[3][1] == "#### Every manager's highlights"
+    table = events[2][1]
+    assert table["Gameweek"].tolist() == [1, 2, 3]
+    assert table["Chip-free points"].iloc[:2].tolist() == [50, 60]
+    assert table["Gameweek position"].iloc[:2].tolist() == [2, 1]
+    assert pd.isna(table["Chip-free points"].iloc[2])
+    assert pd.isna(table["Gameweek position"].iloc[2])
+
+
+@pytest.mark.parametrize("view", [overview, comparison])
+def test_standings_tables_show_chip_inclusive_average(tmp_path, monkeypatch, view):
+    points = pd.DataFrame({"Manager": ["A", "B"], "GW 1": [75, 60], "GW 2": [70, 50], "Total": [145, 110]})
+    chips = _chip_frame(**{
+        "Triple Cap 1 Used": ["GW1", "N/A"], "Triple Cap GW Actual Points": [25, "N/A"],
+        "Bench Boost 1 Used": ["GW2", "N/A"], "Bench Boost 1 Points": [8, "N/A"],
+    })
+    data = _load_with_chips(tmp_path, monkeypatch, points, chips)
+    assert data.stats.set_index("manager").loc["A", "average_points"] == 56
+
+    class TableRendered(Exception):
+        pass
+
+    class Column:
+        def markdown(self, *args, **kwargs):
+            pass
+
+    tables = []
+    def capture(table, **kwargs):
+        tables.append(table.data if isinstance(table, pd.io.formats.style.Styler) else table)
+        raise TableRendered
+
+    monkeypatch.setattr(view, "heading", lambda *args: None)
+    monkeypatch.setattr(view.st, "dataframe", capture)
+    if view is overview:
+        monkeypatch.setattr(view, "metric_cards", lambda *args: None)
+        monkeypatch.setattr(view.st, "columns", lambda *args: [Column(), Column(), Column()])
+    else:
+        monkeypatch.setattr(view.st, "multiselect", lambda *args, **kwargs: ["A", "B"])
+    with pytest.raises(TableRendered):
+        view.render(data)
+    column = "Average points" if view is overview else "Average"
+    result = tables[0].set_index("Manager")
+    assert result.loc["A", column] == 72.5
+    assert result.loc["B", column] == 55
+
+
 def test_missing_chip_points_are_flagged(tmp_path, monkeypatch):
     points = pd.DataFrame({"Manager": ["A", "B"], "GW 1": [50, 60], "Total": [50, 60]})
     chips = _chip_frame(**{"Bench Boost 1 Used": ["GW1", "N/A"], "Bench Boost 1 Points": ["N/A", "N/A"]})
@@ -317,4 +386,5 @@ def test_missing_chip_points_are_flagged(tmp_path, monkeypatch):
     unresolved = data.scores.query("manager == 'A' and gameweek == 1").iloc[0]
     assert pd.isna(unresolved["podium_points"])
     assert unresolved["adjusted_gw_points"] == 50
+    assert data.stats.set_index("manager").loc["A", "adjusted_average_points"] == 50
 
