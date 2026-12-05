@@ -307,7 +307,7 @@ def test_chip_points_are_extra_points_excluded_from_podium(tmp_path, monkeypatch
     assert data.scores.query("manager == 'A'")["cumulative_points"].max() == 145
 
 
-def test_notable_weekly_table_uses_selected_manager_and_podium_ranks(tmp_path, monkeypatch):
+def test_notable_weekly_chart_uses_selected_manager_and_podium_ranks(tmp_path, monkeypatch):
     points = pd.DataFrame({
         "Manager": ["A", "B"], "GW 1": [75, 60], "GW 2": [60, 60], "GW 3": [55, 70],
         "Total": [190, 190],
@@ -320,7 +320,7 @@ def test_notable_weekly_table_uses_selected_manager_and_podium_ranks(tmp_path, m
     events = []
     monkeypatch.setattr(notable, "heading", lambda *args: None)
     monkeypatch.setattr(notable, "metric_cards", lambda *args: None)
-    monkeypatch.setattr(notable, "render_chart", lambda *args: events.append(("chart", None)))
+    monkeypatch.setattr(notable, "render_chart", lambda fig, *args: events.append(("chart", fig)))
     monkeypatch.setattr(notable.st, "selectbox", lambda *args, **kwargs: "A")
     monkeypatch.setattr(notable.st, "markdown", lambda text, **kwargs: events.append(("heading", text)))
     monkeypatch.setattr(notable.st, "dataframe", lambda frame, **kwargs: events.append(("table", frame)))
@@ -329,14 +329,25 @@ def test_notable_weekly_table_uses_selected_manager_and_podium_ranks(tmp_path, m
 
     notable.render(data)
 
-    assert [event[0] for event in events[:4]] == ["chart", "heading", "table", "heading"]
+    assert [event[0] for event in events[:4]] == ["chart", "heading", "chart", "heading"]
     assert events[3][1] == "#### Every manager's highlights"
-    table = events[2][1]
-    assert table["Gameweek"].tolist() == [1, 2, 3]
-    assert table["Chip-free points"].iloc[:2].tolist() == [50, 60]
-    assert table["Gameweek position"].iloc[:2].tolist() == [2, 1]
-    assert pd.isna(table["Chip-free points"].iloc[2])
-    assert pd.isna(table["Gameweek position"].iloc[2])
+    fig = events[2][1]
+    assert list(fig.data[0].x) == [1, 2, 3]
+    assert list(fig.data[0].y[:2]) == [50, 60]
+    assert pd.isna(fig.data[0].y[2])
+    assert list(fig.data[1].y) == [2, 1, None]
+    assert list(fig.data[1].customdata) == ["2nd", "1st", None]
+    assert fig.data[1].yaxis == "y2"
+    assert list(fig.layout.yaxis2.range) == [2.5, 0.5]
+
+
+@pytest.mark.parametrize(("position", "expected"), [
+    (1, "1st"), (2, "2nd"), (3, "3rd"), (4, "4th"),
+    (11, "11th"), (12, "12th"), (13, "13th"),
+    (21, "21st"), (22, "22nd"), (23, "23rd"), (111, "111th"),
+])
+def test_gameweek_position_ordinal_suffix(position, expected):
+    assert notable._ordinal(position) == expected
 
 
 @pytest.mark.parametrize("view", [overview, comparison])

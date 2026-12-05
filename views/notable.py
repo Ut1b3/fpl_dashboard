@@ -53,6 +53,11 @@ def _fmt(value, signed: bool = False) -> str:
     return f"{value:+.0f}" if signed else f"{value:.0f}"
 
 
+def _ordinal(position: int) -> str:
+    suffix = "th" if 11 <= position % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(position % 10, "th")
+    return f"{position}{suffix}"
+
+
 def render(data: DashboardData) -> None:
     heading("Notable performances", "Highlights, standout weeks and streaks for every manager in the league.")
     if not data.completed_gameweeks:
@@ -109,12 +114,29 @@ def render(data: DashboardData) -> None:
         ignore_index=True,
     )
     manager_results = weekly_results.loc[weekly_results["manager"] == manager].sort_values("gameweek")
-    st.dataframe(
-        manager_results[["gameweek", "podium_points", "podium_rank"]].rename(columns={
-            "gameweek": "Gameweek", "podium_points": "Chip-free points", "podium_rank": "Gameweek position",
-        }),
-        use_container_width=True, hide_index=True,
+    positions = [int(rank) if pd.notna(rank) else None for rank in manager_results["podium_rank"]]
+    position_labels = [_ordinal(rank) if rank is not None else None for rank in positions]
+    fig = go.Figure()
+    fig.add_scatter(
+        x=manager_results["gameweek"], y=manager_results["podium_points"], mode="lines+markers",
+        name="Chip-free points", line={"color": "#00ff85"},
+        hovertemplate="GW%{x}<br>Chip-free points: %{y}<extra></extra>",
     )
+    fig.add_scatter(
+        x=manager_results["gameweek"], y=positions, mode="lines+markers", yaxis="y2",
+        name="Gameweek position", line={"color": "#04f5ff"}, customdata=position_labels,
+        hovertemplate="GW%{x}<br>Gameweek position: %{customdata}<extra></extra>",
+    )
+    ranks = list(range(1, len(data.managers) + 1))
+    fig.update_layout(
+        title=f"{manager}: Gameweek points and position", xaxis_title="Gameweek",
+        yaxis_title="Chip-free points",
+        yaxis2={"title": "Gameweek position", "overlaying": "y", "side": "right",
+                "range": [len(data.managers) + .5, .5],
+                "tickvals": ranks, "ticktext": [_ordinal(rank) for rank in ranks]},
+    )
+    fig.update_xaxes(dtick=1)
+    render_chart(fig, f"notable-weekly-{manager}")
     st.caption("Gameweek position ranks chip-free points against all managers; tied scores share a position.")
 
     st.markdown("#### Every manager's highlights")
