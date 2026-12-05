@@ -329,14 +329,20 @@ def test_notable_weekly_chart_uses_selected_manager_and_podium_ranks(tmp_path, m
 
     notable.render(data)
 
-    assert [event[0] for event in events[:4]] == ["chart", "heading", "chart", "heading"]
-    assert events[3][1] == "#### Every manager's highlights"
+    assert [event[0] for event in events[:6]] == ["chart", "heading", "chart", "heading", "chart", "heading"]
+    assert events[3][1] == "#### Cumulative league position"
+    assert events[5][1] == "#### Every manager's highlights"
     fig = events[2][1]
     assert len(fig.data) == 1
     assert list(fig.data[0].x) == [1, 2, 3]
     assert list(fig.data[0].y) == [2, 1, None]
     assert list(fig.data[0].customdata) == ["2nd", "1st", None]
     assert list(fig.layout.yaxis.range) == [2.5, 0.5]
+    cumulative_fig = events[4][1]
+    assert list(cumulative_fig.data[0].x) == [1, 2, 3]
+    assert list(cumulative_fig.data[0].y) == [1, 1, 1]
+    assert list(cumulative_fig.data[0].customdata) == ["1st", "1st", "1st"]
+    assert list(cumulative_fig.layout.yaxis.range) == [2.5, 0.5]
 
 
 @pytest.mark.parametrize(("position", "expected"), [

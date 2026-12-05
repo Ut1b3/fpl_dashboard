@@ -58,6 +58,25 @@ def _ordinal(position: int) -> str:
     return f"{position}{suffix}"
 
 
+def _position_chart(frame: pd.DataFrame, column: str, manager: str, manager_count: int, label: str) -> go.Figure:
+    positions = [int(rank) if pd.notna(rank) else None for rank in frame[column]]
+    position_labels = [_ordinal(rank) if rank is not None else None for rank in positions]
+    ranks = list(range(1, manager_count + 1))
+    fig = go.Figure()
+    fig.add_scatter(
+        x=frame["gameweek"], y=positions, mode="lines+markers",
+        name=label, line={"color": "#04f5ff"}, customdata=position_labels,
+        hovertemplate=f"GW%{{x}}<br>{label}: %{{customdata}}<extra></extra>",
+    )
+    fig.update_layout(
+        title=f"{manager}: {label}", xaxis_title="Gameweek",
+        yaxis={"title": label, "range": [manager_count + .5, .5],
+               "tickvals": ranks, "ticktext": [_ordinal(rank) for rank in ranks]},
+    )
+    fig.update_xaxes(dtick=1)
+    return fig
+
+
 def render(data: DashboardData) -> None:
     heading("Notable performances", "Highlights, standout weeks and streaks for every manager in the league.")
     if not data.completed_gameweeks:
@@ -114,23 +133,18 @@ def render(data: DashboardData) -> None:
         ignore_index=True,
     )
     manager_results = weekly_results.loc[weekly_results["manager"] == manager].sort_values("gameweek")
-    positions = [int(rank) if pd.notna(rank) else None for rank in manager_results["podium_rank"]]
-    position_labels = [_ordinal(rank) if rank is not None else None for rank in positions]
-    fig = go.Figure()
-    fig.add_scatter(
-        x=manager_results["gameweek"], y=positions, mode="lines+markers",
-        name="Gameweek position", line={"color": "#04f5ff"}, customdata=position_labels,
-        hovertemplate="GW%{x}<br>Gameweek position: %{customdata}<extra></extra>",
+    render_chart(
+        _position_chart(manager_results, "podium_rank", manager, len(data.managers), "Gameweek position"),
+        f"notable-weekly-{manager}",
     )
-    ranks = list(range(1, len(data.managers) + 1))
-    fig.update_layout(
-        title=f"{manager}: Gameweek position", xaxis_title="Gameweek",
-        yaxis={"title": "Gameweek position", "range": [len(data.managers) + .5, .5],
-               "tickvals": ranks, "ticktext": [_ordinal(rank) for rank in ranks]},
-    )
-    fig.update_xaxes(dtick=1)
-    render_chart(fig, f"notable-weekly-{manager}")
     st.caption("Gameweek position ranks chip-free points against all managers; tied scores share a position.")
+
+    st.markdown("#### Cumulative league position")
+    render_chart(
+        _position_chart(history, "league_position", manager, len(data.managers), "Cumulative league position"),
+        f"notable-cumulative-{manager}",
+    )
+    st.caption("Cumulative league position uses total points including chip bonuses; tied totals share a position.")
 
     st.markdown("#### Every manager's highlights")
     table = notable.copy()
