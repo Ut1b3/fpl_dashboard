@@ -258,18 +258,15 @@ def _build_podium_table(scores: pd.DataFrame, managers: list[str]) -> pd.DataFra
             rank = int(row["rank"])
             if rank > 3:
                 continue
-            tied = ranked[ranked["rank"] == rank]
-            places = list(range(rank, min(3, rank + len(tied) - 1) + 1))
-            award = sum({1: 3, 2: 2, 3: 1}[place] for place in places) / len(tied)
             entry = awards[row["manager"]]
-            entry["podium_points"] += award
+            entry["podium_points"] += {1: 3, 2: 2, 3: 1}[rank]
             entry["appearances"] += 1
             if rank == 1:
                 entry["wins"] += 1
-            if rank <= 2 and rank + len(tied) - 1 >= 2:
-                entry["seconds"] += 1 / len(tied)
-            if rank <= 3 and rank + len(tied) - 1 >= 3:
-                entry["thirds"] += 1 / len(tied)
+            elif rank == 2:
+                entry["seconds"] += 1
+            else:
+                entry["thirds"] += 1
     return (
         pd.DataFrame.from_dict(awards, orient="index")
         .rename_axis("manager")

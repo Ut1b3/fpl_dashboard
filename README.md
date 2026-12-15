@@ -21,7 +21,7 @@ Example: a manager who would have scored 50 and scores 75 with a Triple Captain 
 
 Totals and league positions include chip points; podium and Gameweek-winner analytics exclude them.
 
-Ties in overall standings use shared competition ranking (`1, 1, 3`). Tables use manager name as a stable display sort when points tie. For the podium mini-competition, managers tied across podium places split the points for the occupied places; ties extending beyond third receive no award.
+Ties in overall standings use shared competition ranking (`1, 1, 3`). Tables use manager name as a stable display sort when points tie. In the podium mini-competition, each tied manager receives one finish and full points for their shared rank: 3 for first, 2 for second, and 1 for third. Managers ranked beyond third receive no podium award.
 
 Performance and podium analytics use chip-free actual points. Overall positions and totals use adjusted points. Blank future Gameweeks are excluded; only fully populated Gameweeks are treated as completed.
 The average in the standings and manager comparison tables includes chip bonuses and equals total points divided by completed Gameweeks. Performance charts and statistics otherwise use chip-free averages.

@@ -14,7 +14,7 @@ def render(data: DashboardData) -> None:
     table["podium_frequency_pct"] = table["appearances"] / max(1, len(data.completed_gameweeks)) * 100
     display = table.rename(columns={
         "manager": "Manager", "podium_points": "Podium points", "wins": "GW wins",
-        "seconds": "Second-place shares", "thirds": "Third-place shares",
+        "seconds": "Second-place finishes", "thirds": "Third-place finishes",
         "appearances": "Podium appearances", "podium_frequency_pct": "Podium frequency %",
     })
     st.dataframe(display.round(1), use_container_width=True, hide_index=True)
@@ -31,7 +31,7 @@ def render(data: DashboardData) -> None:
                     labels={"x": "Gameweek", "y": "Manager", "color": "Actual rank"},
                     title="Gameweek-by-Gameweek podium history")
     render_chart(fig, "podium-history")
-    st.caption("Tie rule: shared rank; tied managers split the points for the podium places occupied. A tie beyond third receives no podium award.")
+    st.caption("Tie rule: each manager receives one finish and full points for their shared rank (3 for first, 2 for second, 1 for third). Competition ranks are shared; a rank beyond third receives no podium award.")
 
 
 if __name__ == "__main__":

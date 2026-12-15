@@ -212,7 +212,7 @@ def test_supplied_workbooks_load_and_reconcile():
     assert data.scores.groupby("manager")["adjusted_gw_points"].sum().max() == 606
 
 
-def test_tied_podium_places_split_award_points():
+def test_tied_first_receives_full_win_and_points():
     scores = pd.DataFrame([
         {"manager": "A", "gameweek": 1, "podium_points": 80},
         {"manager": "B", "gameweek": 1, "podium_points": 80},
@@ -221,10 +221,28 @@ def test_tied_podium_places_split_award_points():
     ])
     podium = _build_podium_table(scores, ["A", "B", "C", "D"]).set_index("manager")
 
-    assert podium.loc["A", "podium_points"] == 2.5
-    assert podium.loc["B", "podium_points"] == 2.5
+    for manager in ["A", "B"]:
+        assert podium.loc[manager, ["podium_points", "wins", "seconds", "thirds", "appearances"]].tolist() == [3, 1, 0, 0, 1]
     assert podium.loc["C", "podium_points"] == 1
+    assert podium.loc["C", "thirds"] == 1
     assert podium.loc["D", "appearances"] == 0
+
+
+@pytest.mark.parametrize(("points", "expected"), [
+    ([100, 90, 90, 80], [(3, 1, 0, 0, 1), (2, 0, 1, 0, 1), (2, 0, 1, 0, 1), (0, 0, 0, 0, 0)]),
+    ([100, 90, 80, 80], [(3, 1, 0, 0, 1), (2, 0, 1, 0, 1), (1, 0, 0, 1, 1), (1, 0, 0, 1, 1)]),
+    ([100, 100, 100, 100], [(3, 1, 0, 0, 1)] * 4),
+])
+def test_tied_podium_finishes_get_full_credit(points, expected):
+    managers = ["A", "B", "C", "D"]
+    scores = pd.DataFrame([
+        {"manager": manager, "gameweek": 1, "podium_points": points_value}
+        for manager, points_value in zip(managers, points)
+    ])
+    podium = _build_podium_table(scores, managers).set_index("manager")
+
+    for manager, values in zip(managers, expected):
+        assert tuple(podium.loc[manager, ["podium_points", "wins", "seconds", "thirds", "appearances"]]) == values
 
 
 def test_winning_streaks_break_on_non_wins():
