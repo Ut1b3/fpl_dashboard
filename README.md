@@ -44,7 +44,7 @@ Open the local URL printed by Streamlit (normally `http://localhost:8501`).
 
 ## Updating the data
 
-Replace `data/FPL Points.xlsx` and `data/FPL Chips.xlsx` with updated versions, keeping the sheet headers and manager names consistent. On Streamlit Community Cloud, commit and push the revised files to GitHub; the app's cache key incorporates file modification time and size, so a repository update refreshes the loaded data.
+Replace `data/FPL Points.xlsx` and `data/FPL Chips.xlsx` with updated versions, keeping the sheet headers and manager names consistent. On Streamlit Community Cloud, commit and push the revised files to GitHub; the cache key incorporates the modification time and size of the workbooks and data loader, so data or scoring changes refresh the loaded data.
 
 To add a Gameweek, populate its `GW n` column for every manager. A partially populated column is excluded and shown as a validation notice. The `Total` column should remain the cumulative adjusted points and is checked, not added a second time.
 

@@ -10,6 +10,7 @@ from utils.data_loader import DashboardData, load_dashboard_data
 ROOT = Path(__file__).resolve().parent
 POINTS_FILE = ROOT / "data" / "FPL Points.xlsx"
 CHIPS_FILE = ROOT / "data" / "FPL Chips.xlsx"
+LOADER_FILE = ROOT / "utils" / "data_loader.py"
 
 st.set_page_config(
     page_title="FPL Mini-League Analytics",
@@ -20,7 +21,7 @@ st.set_page_config(
 
 
 @st.cache_data(show_spinner="Loading and validating the league workbooks…")
-def _load_cached(points_path: str, chips_path: str, file_signature: tuple[int, int, int, int]) -> DashboardData:
+def _load_cached(points_path: str, chips_path: str, file_signature: tuple[int, ...]) -> DashboardData:
     del file_signature
     return load_dashboard_data(points_path, chips_path)
 
@@ -32,6 +33,7 @@ def load_data() -> DashboardData:
     signature = (
         POINTS_FILE.stat().st_mtime_ns, POINTS_FILE.stat().st_size,
         CHIPS_FILE.stat().st_mtime_ns, CHIPS_FILE.stat().st_size,
+        LOADER_FILE.stat().st_mtime_ns, LOADER_FILE.stat().st_size,
     )
     return _load_cached(str(POINTS_FILE), str(CHIPS_FILE), signature)
 
